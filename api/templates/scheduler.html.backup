@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调度器监控 - 社交媒体爬虫</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            font-size: 14px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 { font-size: 1.5em; color: #2c3e50; }
+        
+        .header-actions { display: flex; gap: 10px; }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 0.9em;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary { background: #27ae60; color: white; }
+        .btn-primary:hover { background: #229954; }
+        .btn-secondary { background: #667eea; color: white; }
+        .btn-secondary:hover { background: #5568d3; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        
+        .quick-actions {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .quick-actions h2 {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .action-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        
+        .action-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        
+        .action-icon { font-size: 2em; margin-bottom: 8px; }
+        .action-title { font-weight: 600; font-size: 0.95em; color: #2c3e50; }
+        
+        .status-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .status-panel h2 {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        
+        .status-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .status-label {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+        
+        .status-value {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        
+        .status-running { color: #27ae60; }
+        .status-stopped { color: #e74c3c; }
+        
+        .log-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .log-panel h2 {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        .log-container {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8em;
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 1.5;
+        }
+        
+        .log-line { margin-bottom: 4px; }
+        
+        .message {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+            font-size: 0.9em;
+        }
+        
+        .message.show { display: block; }
+        .message-success { background: #d4edda; color: #155724; }
+        .message-error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⏰ 调度器监控</h1>
+            <div class="header-actions">
+                <a href="/" class="btn btn-secondary">← 返回主页</a>
+                <a href="/strategies" class="btn btn-primary">⚙️ 策略管理</a>
+            </div>
+        </div>
+        
+        <div id="message" class="message"></div>
+        
+        <!-- 快速操作 -->
+        <div class="quick-actions">
+            <h2>🎮 快速操作</h2>
+            <div class="actions-grid">
+                <div class="action-card" onclick="startScheduler()">
+                    <div class="action-icon">▶️</div>
+                    <div class="action-title">启动调度器</div>
+                </div>
+                
+                <div class="action-card" onclick="stopScheduler()">
+                    <div class="action-icon">⏸️</div>
+                    <div class="action-title">停止调度器</div>
+                </div>
+                
+                <div class="action-card" onclick="runNow()">
+                    <div class="action-icon">🚀</div>
+                    <div class="action-title">立即执行</div>
+                </div>
+                
+                <div class="action-card" onclick="reloadConfig()">
+                    <div class="action-icon">🔄</div>
+                    <div class="action-title">重载配置</div>
+                </div>
+                
+                <div class="action-card" onclick="window.location.href='/strategies'">
+                    <div class="action-icon">⚙️</div>
+                    <div class="action-title">管理策略</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 状态面板 -->
+        <div class="status-panel">
+            <h2>📊 系统状态</h2>
+            <div class="status-grid">
+                <div class="status-item">
+                    <div class="status-label">调度器状态</div>
+                    <div class="status-value" id="scheduler-status">-</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">总执行次数</div>
+                    <div class="status-value" id="total-runs">0</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">总爬取数</div>
+                    <div class="status-value" id="total-scraped">0</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">新增数据</div>
+                    <div class="status-value" id="total-new">0</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">最后执行</div>
+                    <div class="status-value" id="last-run" style="font-size: 0.9em;">-</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">下次执行</div>
+                    <div class="status-value" id="next-run" style="font-size: 0.9em;">-</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 日志面板 -->
+        <div class="log-panel">
+            <h2>📋 执行日志 <button class="btn btn-secondary btn-small" onclick="refreshLogs()" style="float: right; padding: 4px 12px; font-size: 0.85em;">刷新</button></h2>
+            <div class="log-container" id="log-container">
+                <div class="log-line">加载中...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 加载状态
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/scheduler/status');
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('scheduler-status').textContent = data.is_running ? '运行中 🟢' : '已停止 🔴';
+                    document.getElementById('scheduler-status').className = data.is_running ? 'status-value status-running' : 'status-value status-stopped';
+                    document.getElementById('total-runs').textContent = data.total_runs || 0;
+                    document.getElementById('total-scraped').textContent = data.total_scraped || 0;
+                    document.getElementById('total-new').textContent = data.total_new || 0;
+                    document.getElementById('last-run').textContent = data.last_run ? new Date(data.last_run).toLocaleString() : '未执行';
+                    document.getElementById('next-run').textContent = data.next_run ? new Date(data.next_run).toLocaleString() : '-';
+                }
+            } catch (error) {
+                console.error('加载状态失败:', error);
+            }
+        }
+        
+        // 加载日志
+        async function refreshLogs() {
+            try {
+                const response = await fetch('/api/scheduler/logs?lines=30');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const container = document.getElementById('log-container');
+                    container.innerHTML = data.logs.map(line => `<div class="log-line">${line}</div>`).join('');
+                    container.scrollTop = container.scrollHeight;
+                }
+            } catch (error) {
+                console.error('加载日志失败:', error);
+            }
+        }
+        
+        // 启动调度器
+        async function startScheduler() {
+            try {
+                const response = await fetch('/api/scheduler/start', { method: 'POST' });
+                const data = await response.json();
+                showMessage(data.message || '启动成功', data.success ? 'success' : 'error');
+                loadStatus();
+            } catch (error) {
+                showMessage('启动失败: ' + error.message, 'error');
+            }
+        }
+        
+        // 停止调度器
+        async function stopScheduler() {
+            if (!confirm('确定停止调度器吗？')) return;
+            try {
+                const response = await fetch('/api/scheduler/stop', { method: 'POST' });
+                const data = await response.json();
+                showMessage(data.message || '已停止', data.success ? 'success' : 'error');
+                loadStatus();
+            } catch (error) {
+                showMessage('停止失败: ' + error.message, 'error');
+            }
+        }
+        
+        // 立即执行
+        async function runNow() {
+            showMessage('正在执行...', 'success');
+            try {
+                const response = await fetch('/api/scheduler/run', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage(`执行完成！爬取${data.result.total_scraped}条，新增${data.result.total_new}条`, 'success');
+                    loadStatus();
+                    refreshLogs();
+                } else {
+                    showMessage('执行失败: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showMessage('执行失败: ' + error.message, 'error');
+            }
+        }
+        
+        // 重载配置
+        async function reloadConfig() {
+            try {
+                const response = await fetch('/api/scheduler/reload', { method: 'POST' });
+                const data = await response.json();
+                showMessage(data.message || '配置已重载', data.success ? 'success' : 'error');
+            } catch (error) {
+                showMessage('重载失败: ' + error.message, 'error');
+            }
+        }
+        
+        // 显示消息
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message message-${type} show`;
+            messageDiv.textContent = text;
+            setTimeout(() => messageDiv.classList.remove('show'), 5000);
+        }
+        
+        // 初始化
+        window.onload = function() {
+            loadStatus();
+            refreshLogs();
+            setInterval(loadStatus, 10000); // 每10秒刷新状态
+        };
+    </script>
+</body>
+</html>

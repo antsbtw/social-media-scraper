@@ -1,0 +1,202 @@
+"""
+调度器 API 路由
+"""
+from fastapi import APIRouter
+from pathlib import Path
+import sys
+import os
+
+# 添加项目路径
+project_root = Path(__file__).parent.parent.parent
+sys.path.insert(0, str(project_root))
+
+from config.config_manager import get_config
+from scheduler.scheduler_manager import get_scheduler
+
+router = APIRouter(prefix="/api/scheduler", tags=["Scheduler"])
+
+
+@router.get("/status")
+async def get_scheduler_status():
+    """获取调度器状态"""
+    try:
+        scheduler = get_scheduler()
+        status = scheduler.get_status()
+        
+        return {
+            "success": True,
+            **status
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@router.get("/config")
+async def get_scheduler_config():
+    """获取调度器配置"""
+    try:
+        config = get_config()
+        
+        return {
+            "success": True,
+            "keywords": {
+                "reddit": config.get_keywords('reddit'),
+                "x": config.get_keywords('x')
+            },
+            "platforms": {
+                "reddit": config.get_platform_config('reddit'),
+                "x": config.get_platform_config('x')
+            },
+            "scheduler": config.get_scheduler_config(),
+            "logging": config.get_logging_config()
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@router.post("/start")
+async def start_scheduler():
+    """启动调度器"""
+    try:
+        scheduler = get_scheduler()
+        scheduler.start()
+        
+        return {
+            "success": True,
+            "message": "调度器启动成功"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@router.post("/stop")
+async def stop_scheduler():
+    """停止调度器"""
+    try:
+        scheduler = get_scheduler()
+        scheduler.stop()
+        
+        return {
+            "success": True,
+            "message": "调度器已停止"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@router.post("/run")
+async def run_scheduler_now():
+    """立即执行一次任务"""
+    try:
+        scheduler = get_scheduler()
+        result = scheduler.run_now()
+        
+        return {
+            "success": True,
+            "message": "任务执行完成",
+            "result": {
+                "total_scraped": result.get('total_scraped', 0),
+                "total_new": result.get('total_new', 0),
+                "total_duplicate": result.get('total_duplicate', 0),
+                "duration": result.get('duration', 0),
+                "platforms": result.get('platforms', {})
+            }
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@router.post("/reload")
+async def reload_scheduler_config():
+    """重新加载配置"""
+    try:
+        scheduler = get_scheduler()
+        scheduler.reload_config()
+        
+        return {
+            "success": True,
+            "message": "配置已重新加载"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@router.get("/logs")
+async def get_scheduler_logs(lines: int = 50):
+    """获取调度器日志"""
+    try:
+        config = get_config()
+        log_file = project_root / config.get('logging.file', 'logs/scheduler.log')
+        
+        if not log_file.exists():
+            return {
+                "success": True,
+                "logs": ["日志文件不存在"]
+            }
+        
+        # 读取最后 N 行
+        with open(log_file, 'r', encoding='utf-8') as f:
+            all_lines = f.readlines()
+            last_lines = all_lines[-lines:]
+            
+        return {
+            "success": True,
+            "logs": [line.rstrip() for line in last_lines]
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "logs": []
+        }
+
+
+@router.post("/config/update")
+async def update_config(key: str, value: str):
+    """更新配置项"""
+    try:
+        config = get_config()
+        
+        # 尝试转换值类型
+        if value.lower() in ('true', 'yes'):
+            value = True
+        elif value.lower() in ('false', 'no'):
+            value = False
+        elif value.isdigit():
+            value = int(value)
+        
+        success = config.update_config(key, value)
+        
+        if success:
+            return {
+                "success": True,
+                "message": f"配置已更新: {key} = {value}"
+            }
+        else:
+            return {
+                "success": False,
+                "error": "配置更新失败"
+            }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }

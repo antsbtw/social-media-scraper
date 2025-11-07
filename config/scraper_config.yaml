@@ -1,0 +1,77 @@
+advanced:
+  browser:
+    timeout: 30000
+    user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36
+  concurrency:
+    enabled: false
+    max_workers: 2
+data_management:
+  auto_cleanup:
+    cleanup_schedule: 0 3 * * *
+    enabled: false
+    keep_days: 30
+  deduplication:
+    check_existing: true
+    enabled: true
+keywords:
+  reddit:
+  - 翻墙
+  - VPN
+  - Great Firewall
+  - GFW
+  - 科学上网
+  x:
+  - 翻墙
+  - GFW
+  - censorship
+  - VPN China
+logging:
+  backup_count: 5
+  console: true
+  file: logs/scheduler.log
+  level: INFO
+  max_size: 10
+notifications:
+  email:
+    enabled: false
+    from_addr: your_email@gmail.com
+    on_error: true
+    on_success: false
+    password: your_password
+    smtp_port: 587
+    smtp_server: smtp.gmail.com
+    to_addrs:
+    - recipient@example.com
+    username: your_email@gmail.com
+  enabled: false
+  telegram:
+    bot_token: ''
+    chat_id: ''
+    enabled: false
+platforms:
+  reddit:
+    enabled: true
+    fetch_content: true
+    headless: true
+    limit: 20
+  x:
+    enabled: true
+    headless: true
+    limit: 20
+proxy:
+  enabled: false
+  http_proxy: ''
+  https_proxy: ''
+  rotation:
+    enabled: false
+    proxy_list: []
+rate_limit:
+  delay_between_requests: 2
+  enabled: true
+  requests_per_minute: 30
+scheduler:
+  cron: null
+  enabled: true
+  interval:
+    hours: 0
+    minutes: 20

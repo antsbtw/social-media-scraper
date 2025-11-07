@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>策略管理 - 社交媒体爬虫</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            font-size: 14px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 { font-size: 1.8em; color: #2c3e50; }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary { background: #27ae60; color: white; }
+        .btn-primary:hover { background: #229954; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-secondary:hover { background: #7f8c8d; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        
+        .strategies-list {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+            margin-bottom: 15px;
+        }
+        
+        .bulk-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .selected-count {
+            background: #667eea;
+            color: white;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .strategy-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #ecf0f1;
+            transition: background 0.2s;
+        }
+        
+        .strategy-item:hover {
+            background: #f8f9fa;
+        }
+        
+        .strategy-item:last-child {
+            border-bottom: none;
+        }
+        
+        .strategy-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .strategy-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .strategy-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .strategy-details {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            line-height: 1.6;
+        }
+        
+        .strategy-keywords {
+            color: #3498db;
+            font-weight: 500;
+        }
+        
+        .strategy-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        
+        .btn-small {
+            padding: 6px 15px;
+            font-size: 0.85em;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #7f8c8d;
+        }
+        
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #ecf0f1;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .message {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+        }
+        
+        .message.show { display: block; }
+        .message-success { background: #d4edda; color: #155724; }
+        .message-error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 页头 -->
+        <div class="header">
+            <h1>📋 策略管理</h1>
+            <div class="header-actions">
+                <a href="/" class="btn btn-secondary">← 返回首页</a>
+                <a href="/strategies/new" class="btn btn-primary">➕ 新建策略</a>
+            </div>
+        </div>
+        
+        <div id="message" class="message"></div>
+        
+        <!-- 策略列表 -->
+        <div class="strategies-list">
+            <div class="list-header">
+                <div class="bulk-actions">
+                    <button class="btn btn-secondary btn-small" onclick="selectAll()">✅ 全选</button>
+                    <button class="btn btn-secondary btn-small" onclick="unselectAll()">⬜ 全不选</button>
+                    <span class="selected-count" id="selectedCount">已选中 0 个策略</span>
+                </div>
+            </div>
+            
+            <div id="strategiesContainer">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let strategies = [];
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStrategies();
+        });
+
+        // 加载策略列表
+        async function loadStrategies() {
+            try {
+                const response = await fetch('/api/strategies/');
+                const data = await response.json();
+                
+                if (data.success) {
+                    strategies = data.strategies || [];
+                    renderStrategies();
+                    updateSelectedCount();
+                } else {
+                    showMessage('加载失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('加载失败:', error);
+                showMessage('无法连接到服务器', 'error');
+            }
+        }
+
+        // 渲染策略列表
+        function renderStrategies() {
+            const container = document.getElementById('strategiesContainer');
+            
+            if (strategies.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <h3>暂无策略</h3>
+                        <p style="margin-top: 10px;">点击右上角"新建策略"开始创建</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = strategies.map(strategy => `
+                <div class="strategy-item">
+                    <input type="checkbox" 
+                           class="strategy-checkbox" 
+                           ${strategy.enabled ? 'checked' : ''}
+                           onchange="toggleStrategy(${strategy.id}, this.checked)"
+                           title="${strategy.enabled ? '调度器会执行此策略' : '调度器跳过此策略'}">
+                    
+                    <div class="strategy-info">
+                        <div class="strategy-name">${strategy.display_name || strategy.name}</div>
+                        <div class="strategy-details">
+                            <span class="strategy-keywords">关键词: ${(strategy.keywords || []).join(', ') || '无'}</span><br>
+                            平台: ${strategy.platform === 'reddit' ? 'Reddit' : 'X'} | 
+                            优先级: ${getPriorityText(strategy.priority)} | 
+                            ${strategy.schedule ? strategy.schedule.interval : '每2小时'}执行
+                        </div>
+                    </div>
+                    
+                    <div class="strategy-actions">
+                        <a href="/strategies/edit/${strategy.id}" class="btn btn-primary btn-small">编辑</a>
+                        <button class="btn btn-danger btn-small" onclick="deleteStrategy(${strategy.id})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 优先级文本
+        function getPriorityText(priority) {
+            if (priority >= 8) return '高';
+            if (priority >= 5) return '中';
+            return '低';
+        }
+
+        // 切换策略选择状态
+        async function toggleStrategy(id, checked) {
+            try {
+                const response = await fetch(`/api/strategies/${id}/toggle`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const strategy = strategies.find(s => s.id === id);
+                    if (strategy) {
+                        strategy.enabled = checked;
+                    }
+                    updateSelectedCount();
+                    showMessage(data.message, 'success');
+                } else {
+                    showMessage('操作失败: ' + data.message, 'error');
+                    await loadStrategies();
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                showMessage('操作失败，请重试', 'error');
+                await loadStrategies();
+            }
+        }
+
+        // 全选
+        async function selectAll() {
+            try {
+                const response = await fetch('/api/strategies/batch/select-all', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    await loadStrategies();
+                    showMessage('已全选所有策略', 'success');
+                } else {
+                    showMessage('全选失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('全选失败:', error);
+                showMessage('全选失败，请重试', 'error');
+            }
+        }
+
+        // 全不选
+        async function unselectAll() {
+            try {
+                const response = await fetch('/api/strategies/batch/unselect-all', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    await loadStrategies();
+                    showMessage('已取消选中所有策略', 'success');
+                } else {
+                    showMessage('取消全选失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('取消全选失败:', error);
+                showMessage('取消全选失败，请重试', 'error');
+            }
+        }
+
+        // 更新选中计数
+        function updateSelectedCount() {
+            const selectedCount = strategies.filter(s => s.enabled).length;
+            document.getElementById('selectedCount').textContent = `已选中 ${selectedCount} 个策略`;
+        }
+
+        // 删除策略
+        async function deleteStrategy(id) {
+            const strategy = strategies.find(s => s.id === id);
+            if (!strategy) return;
+            
+            if (!confirm(`确定要删除策略"${strategy.display_name || strategy.name}"吗？\n\n此操作不可撤销！`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/strategies/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    await loadStrategies();
+                    showMessage('策略已删除', 'success');
+                } else {
+                    showMessage('删除失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('删除失败:', error);
+                showMessage('删除失败，请重试', 'error');
+            }
+        }
+
+        // 显示消息
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message message-${type} show`;
+            messageDiv.textContent = text;
+            
+            setTimeout(() => {
+                messageDiv.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

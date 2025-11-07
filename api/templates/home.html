@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社交媒体爬虫 - 主页</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+        
+        .nav-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-decoration: none;
+            transition: all 0.3s;
+            display: block;
+        }
+        
+        .nav-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .nav-card-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        
+        .nav-card-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .nav-card-desc {
+            color: #7f8c8d;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+        
+        .reddit-card { border-left: 5px solid #FF4500; }
+        .x-card { border-left: 5px solid #1DA1F2; }
+        .scheduler-card { border-left: 5px solid #27ae60; }
+        .strategy-card { border-left: 5px solid #9b59b6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🕷️ 社交媒体爬虫管理系统</h1>
+            <p style="color: #7f8c8d; margin-top: 10px;">Reddit & X (Twitter) 数据采集与分析</p>
+        </div>
+        
+        <div class="nav-grid">
+            <a href="/reddit" class="nav-card reddit-card">
+                <div class="nav-card-icon">🤖</div>
+                <div class="nav-card-title">Reddit 爬虫</div>
+                <div class="nav-card-desc">
+                    查看和管理从 Reddit 爬取的帖子和评论数据<br><span id="reddit-count" style="color: #666; font-size: 0.9em;">加载中...</span>
+                </div>
+            </a>
+            
+            <a href="/x" class="nav-card x-card">
+                <div class="nav-card-icon">🐦</div>
+                <div class="nav-card-title">X 爬虫</div>
+                <div class="nav-card-desc">
+                    查看和管理从 X (Twitter) 爬取的推文数据<br><span id="x-count" style="color: #666; font-size: 0.9em;">加载中...</span>
+                </div>
+            </a>
+            
+            <a href="/scheduler" class="nav-card scheduler-card">
+                <div class="nav-card-icon">⏰</div>
+                <div class="nav-card-title">调度器管理</div>
+                <div class="nav-card-desc">
+                    管理自动化任务，查看执行状态和日志
+                </div>
+            </a>
+            
+            <a href="/strategies" class="nav-card strategy-card">
+                <div class="nav-card-icon">⚙️</div>
+                <div class="nav-card-title">策略管理</div>
+                <div class="nav-card-desc">
+                    配置爬取策略、时间窗口、优先级和关键词
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // 加载统计数据
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats/summary');
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('reddit-count').textContent = 
+                        `总计: ${data.data.reddit.total} 条 | 今日: ${data.data.reddit.today} 条`;
+                    document.getElementById('x-count').textContent = 
+                        `总计: ${data.data.x.total} 条 | 今日: ${data.data.x.today} 条`;
+                }
+            } catch (error) {
+                console.error('加载统计失败:', error);
+            }
+        }
+        
+        // 页面加载时执行
+        document.addEventListener('DOMContentLoaded', loadStats);
+    </script>
+</body>
+</html>

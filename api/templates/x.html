@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X (Twitter) 数据 - 社交媒体爬虫</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            font-size: 14px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #1DA1F2;
+            color: white;
+            padding: 20px;
+        }
+        
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .header h1 {
+            font-size: 1.8em;
+        }
+        
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9em;
+            transition: background 0.2s;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .stats {
+            display: flex;
+            gap: 30px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            opacity: 0.9;
+            margin-top: 5px;
+            font-size: 0.9em;
+        }
+        
+        .content {
+            padding: 20px;
+        }
+        
+        .tweet-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #1DA1F2;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .tweet-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .tweet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .username {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1em;
+        }
+        
+        .handle {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .tweet-content {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            line-height: 1.6;
+            color: #34495e;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin-bottom: 12px;
+            font-size: 0.95em;
+        }
+        
+        .tweet-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        
+        .tweet-link {
+            display: inline-block;
+            color: #1DA1F2;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+        
+        .tweet-link:hover {
+            text-decoration: underline;
+        }
+        
+        .time-info {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 3px;
+        }
+        
+        .post-time {
+            color: #2c3e50;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .scraped-time {
+            color: #95a5a6;
+            font-size: 0.75em;
+        }
+        
+        .no-content {
+            color: #95a5a6;
+            font-style: italic;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-top">
+                <h1>🐦 X (Twitter) 数据</h1>
+                <a href="/" class="back-btn">← 返回首页</a>
+            </div>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number">{{ total_count }}</div>
+                    <div class="stat-label">总推文数</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content">
+            {% if posts %}
+                {% for post in posts %}
+                <div class="tweet-card">
+                    <div class="tweet-header">
+                        <div class="user-info">
+                            <span class="username">{{ post.display_name }}</span>
+                            <span class="handle">@{{ post.username }}</span>
+                        </div>
+                        <div class="time-info">
+                            <span class="post-time">📅 {{ post.posted_at.strftime('%Y-%m-%d %H:%M') if post.posted_at else '未知时间' }}</span>
+                        </div>
+                    </div>
+                    
+                    {% if post.content %}
+                    <div class="tweet-content">{{ post.content }}</div>
+                    {% else %}
+                    <div class="no-content">暂无内容</div>
+                    {% endif %}
+                    
+                    <div class="tweet-stats">
+                        <span>❤️ {{ post.likes }} 点赞</span>
+                        <span>🔁 {{ post.retweets }} 转发</span>
+                        <span>💬 {{ post.replies }} 回复</span>
+                    </div>
+                    
+                    <a href="{{ post.url }}" target="_blank" class="tweet-link">🔗 查看原推 →</a>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align: center; padding: 60px; color: #7f8c8d;">
+                    <p style="font-size: 1.1em;">暂无数据</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

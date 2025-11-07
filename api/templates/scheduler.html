@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调度器监控 - 社交媒体爬虫</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .message {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            display: none;
+        }
+        
+        .message.success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .message.error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .message.info { background: #d1ecf1; color: #0c5460; border-left: 4px solid #17a2b8; }
+        .message.warning { background: #fff3cd; color: #856404; border-left: 4px solid #ffc107; }
+        
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .action-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .action-card:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+            transform: translateY(-3px);
+        }
+        
+        .action-card .icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .progress-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .progress-bar-container {
+            background: #e9ecef;
+            height: 25px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .log-box {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⏰ 调度器监控</h1>
+            <div style="display: flex; gap: 10px;">
+                <a href="/" class="btn btn-primary">← 返回主页</a>
+                <a href="/strategies" class="btn btn-success">⚙️ 策略管理</a>
+            </div>
+        </div>
+        
+        <!-- 消息框已移除，使用进度区域替代 -->
+        
+        <!-- 快速操作 -->
+        <div class="section">
+            <h3 style="margin-bottom: 15px;">🎮 快速操作</h3>
+            <div class="actions-grid">
+                <div class="action-card" onclick="startScheduler()">
+                    <div class="icon">▶️</div>
+                    <div class="action-title">启动调度器</div>
+                </div>
+                <div class="action-card" onclick="stopScheduler()">
+                    <div class="icon">⏸️</div>
+                    <div class="action-title">停止调度器</div>
+                </div>
+                <div class="action-card" onclick="executeNow()">
+                    <div class="icon">🚀</div>
+                    <div class="action-title">立即执行</div>
+                </div>
+                <div class="action-card" onclick="checkAndExecute()">
+                    <div class="icon">🔍</div>
+                    <div class="action-title">检查并执行</div>
+                </div>
+                <div class="action-card" onclick="reloadConfig()">
+                    <div class="icon">🔄</div>
+                    <div class="action-title">重载配置</div>
+                </div>
+                <div class="action-card" onclick="window.location.href='/strategies'">
+                    <div class="icon">⚙️</div>
+                    <div class="action-title">管理策略</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 可执行策略检查 -->
+        <div id="debugSection" class="section" style="display: none;">
+            <h3 style="margin-bottom: 15px;">🔍 当前可执行的策略</h3>
+            <div style="background: #fff3cd; padding: 12px; border-radius: 8px; margin-bottom: 15px; color: #856404;">
+                💡 <strong>提示：</strong>调度器的"立即执行"只会运行被选中（勾选复选框）的策略
+            </div>
+            <div id="debugInfo" style="background: #f8f9fa; padding: 15px; border-radius: 8px; white-space: pre-wrap; font-family: monospace; font-size: 0.9em;"></div>
+            <button onclick="document.getElementById('debugSection').style.display='none'" class="btn btn-primary" style="margin-top: 15px;">关闭</button>
+        </div>
+        
+        <!-- 系统状态 -->
+        <div class="section">
+            <h3 style="margin-bottom: 15px;">📊 系统状态</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">调度器状态</div>
+                    <div class="stat-value" id="schedulerStatus" style="font-size: 1.2em;">-</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">总执行次数</div>
+                    <div class="stat-value" id="totalExecutions">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">总爬取数</div>
+                    <div class="stat-value" id="totalScraped">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">新增数据</div>
+                    <div class="stat-value" id="newItems">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">最后执行</div>
+                    <div class="stat-value" style="font-size: 1em;" id="lastRun">未执行</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">下次执行</div>
+                    <div class="stat-value" style="font-size: 1em;" id="nextRun">-</div>
+                </div>
+            </div>
+            
+            <!-- 执行进度 -->
+            <div id="progressSection" class="progress-section" style="display: block;">
+                <h4 style="margin-bottom: 15px; color: #667eea;">⚡ 执行进度</h4>
+                <div id="progressDetails" style="margin-bottom: 15px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 10px;">
+                        <div>
+                            <div style="margin-bottom: 5px;"><strong>当前策略：</strong></div>
+                            <div id="currentStrategy" style="color: #667eea; font-size: 1.1em;">空闲中</div>
+                        </div>
+                        <div>
+                            <div style="margin-bottom: 5px;"><strong>当前关键词：</strong></div>
+                            <div id="currentKeyword" style="color: #764ba2; font-size: 1.1em;">-</div>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 15px; padding-top: 10px; border-top: 1px solid #dee2e6;">
+                        <div style="text-align: center;">
+                            <div style="color: #7f8c8d; font-size: 0.85em;">目标数量</div>
+                            <div id="targetCount" style="color: #95a5a6; font-size: 1.3em; font-weight: bold;">0</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="color: #7f8c8d; font-size: 0.85em;">已爬取</div>
+                            <div id="scrapedCount" style="color: #3498db; font-size: 1.3em; font-weight: bold;">0</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="color: #7f8c8d; font-size: 0.85em;">新增数据</div>
+                            <div id="newCount" style="color: #27ae60; font-size: 1.3em; font-weight: bold;">0</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="color: #7f8c8d; font-size: 0.85em;">策略进度</div>
+                            <div id="strategyProgress" style="color: #667eea; font-size: 1.3em; font-weight: bold;">0/0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress-bar-container">
+                    <div id="progressBar" class="progress-bar">空闲</div>
+                </div>
+            </div>
+        </div>
+        
+        
+    
+    <script>
+        let statusInterval;
+        
+        function showMessage(message, type = 'info') {
+            // 消息直接更新到进度区域，不再使用顶部消息框
+            console.log(`[${type}] ${message}`);
+        }
+        
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/scheduler/status');
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('schedulerStatus').textContent = data.is_running ? '运行中 🟢' : '已停止 🔴';
+                    document.getElementById('totalExecutions').textContent = data.stats.total_executions || 0;
+                    document.getElementById('totalScraped').textContent = data.stats.total_scraped || 0;
+                    document.getElementById('newItems').textContent = data.stats.total_new || 0;
+                    document.getElementById('lastRun').textContent = data.stats.last_execution_time 
+                        ? new Date(data.stats.last_execution_time).toLocaleString('zh-CN') 
+                        : '未执行';
+                    document.getElementById('nextRun').textContent = data.stats.next_execution_time 
+                        ? new Date(data.stats.next_execution_time).toLocaleString('zh-CN', {hour: '2-digit', minute: '2-digit'})
+                        : '-';
+                }
+            } catch (error) {
+                console.error('加载状态失败:', error);
+            }
+        }
+        
+        
+        
+        async function executeNow() {
+            try {
+                // 重置进度条颜色和状态
+                document.getElementById('progressBar').style.background = 'linear-gradient(90deg, #667eea, #764ba2)';
+                document.getElementById('currentStrategy').textContent = '准备中...';
+                document.getElementById('targetCount').textContent = '0';
+                document.getElementById('scrapedCount').textContent = '0';
+                document.getElementById('newCount').textContent = '0';
+                
+                showMessage('正在启动任务...', 'info');
+                const response = await fetch('/api/scheduler/run', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success && data.running) {
+                    showMessage('任务已启动，正在后台执行...', 'info');
+                    pollTaskStatus();
+                } else {
+                    showMessage(data.message || '启动失败', 'error');
+                }
+            } catch (error) {
+                showMessage('执行失败: ' + error.message, 'error');
+            }
+        }
+        
+        async function pollTaskStatus() {
+            const maxPolls = 60;
+            let pollCount = 0;
+            
+            // 进度区域一直显示，不需要修改display
+            
+            const interval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/scheduler/task-status');
+                    const data = await response.json();
+                    
+                    if (!data.running && data.completed) {
+                        clearInterval(interval);
+                        
+                        // 保留最后的执行结果，不要重置
+                        document.getElementById('currentStrategy').textContent = '✅ 执行完成';
+                        document.getElementById('currentKeyword').textContent = '-';
+                        
+                        // 显示完成统计 - 更新所有数据框
+                        if (data.result) {
+                            const r = data.result;
+                            
+                            // 更新统计数据（使用最终结果）
+                            document.getElementById('scrapedCount').textContent = r.total_scraped || 0;
+                            document.getElementById('newCount').textContent = r.total_new || 0;
+                            
+                            // 更新进度条
+                            const bar = document.getElementById('progressBar');
+                            bar.style.width = '100%';
+                            bar.textContent = `完成！爬取 ${r.total_scraped || 0} 条，新增 ${r.total_new || 0} 条`;
+                            bar.style.background = 'linear-gradient(90deg, #27ae60, #2ecc71)';
+                        }
+                        
+                        // 如果有进度数据也更新（优先使用）
+                        if (data.progress) {
+                            const p = data.progress;
+                            if (p.total_target) document.getElementById('targetCount').textContent = p.total_target;
+                            if (p.total_scraped) document.getElementById('scrapedCount').textContent = p.total_scraped;
+                            if (p.total_new) document.getElementById('newCount').textContent = p.total_new;
+                            document.getElementById('strategyProgress').textContent = `${p.total_strategies}/${p.total_strategies}`;
+                        }
+                        
+                        // 不自动重置，保留结果直到下次执行
+                        
+                        await loadStatus();
+                        // await loadLogs(); // 已移除日志功能
+                    } else if (data.running) {
+                        if (data.progress) {
+                            const p = data.progress;
+                            document.getElementById('currentStrategy').textContent = p.current_strategy || '执行中';
+                            document.getElementById('currentKeyword').textContent = p.current_keyword || '-';
+                            document.getElementById('strategyProgress').textContent = `${p.completed_strategies}/${p.total_strategies}`;
+                            document.getElementById('targetCount').textContent = p.total_target || 0;
+                            document.getElementById('scrapedCount').textContent = p.total_scraped || 0;
+                            document.getElementById('newCount').textContent = p.total_new || 0;
+                            
+                            // 进度条显示数据爬取进度
+                            const target = p.total_target || 0;
+                            const scraped = p.total_scraped || 0;
+                            const percent = target > 0 ? (scraped / target * 100) : 0;
+                            const bar = document.getElementById('progressBar');
+                            bar.style.width = percent + '%';
+                            bar.textContent = `${scraped}/${target} 条数据 (${Math.round(percent)}%)`;
+                        }
+                    }
+                    
+                    pollCount++;
+                    if (pollCount >= maxPolls) {
+                        clearInterval(interval);
+                        // 重置为空闲状态
+                        document.getElementById('currentStrategy').textContent = '空闲中';
+                        document.getElementById('currentKeyword').textContent = '-';
+                        document.getElementById('strategyProgress').textContent = '0/0';
+                        document.getElementById('scrapedCount').textContent = '0';
+                        document.getElementById('newCount').textContent = '0';
+                        document.getElementById('progressBar').style.width = '0%';
+                        document.getElementById('progressBar').textContent = '空闲';
+                        document.getElementById('progressBar').style.background = 'linear-gradient(90deg, #667eea, #764ba2)';
+                        
+                        showMessage('任务执行超时', 'warning');
+                    }
+                } catch (error) {
+                    clearInterval(interval);
+                    // 重置为空闲状态
+                    document.getElementById('currentStrategy').textContent = '空闲中';
+                    document.getElementById('currentKeyword').textContent = '-';
+                    document.getElementById('strategyProgress').textContent = '0/0';
+                    document.getElementById('progressBar').style.width = '0%';
+                    document.getElementById('progressBar').textContent = '空闲';
+                    
+                    showMessage('状态查询失败: ' + error.message, 'error');
+                }
+            }, 2000);
+        }
+        
+        async function startScheduler() {
+            showMessage('启动功能开发中...', 'info');
+        }
+        
+        async function stopScheduler() {
+            showMessage('停止功能开发中...', 'info');
+        }
+        
+        async function reloadConfig() {
+            try {
+                showMessage('正在重载配置...', 'info');
+                const response = await fetch('/api/scheduler/reload', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('配置已重新加载', 'success');
+                    await loadStatus();
+                } else {
+                    showMessage(data.error || '重载失败', 'error');
+                }
+            } catch (error) {
+                showMessage('重载失败: ' + error.message, 'error');
+            }
+        }
+        
+        // 检查可执行策略
+        async function checkExecutableStrategies() {
+            try {
+                const response = await fetch('/api/strategies/executable/now');
+                const data = await response.json();
+                
+                const debugSection = document.getElementById('debugSection');
+                const debugInfo = document.getElementById('debugInfo');
+                
+                if (data.success) {
+                    const strategies = data.strategies || [];
+                    
+                    if (strategies.length === 0) {
+                        debugInfo.innerHTML = `❌ <strong>没有可执行的策略！</strong>
+
+可能的原因：
+1. 所有策略都未被选中（在策略列表页面勾选复选框）
+2. 时间窗口限制（当前时间不在策略的执行窗口内）
+
+建议操作：
+1. 前往策略列表页面：<a href="/strategies" style="color: #667eea;">点击这里</a>
+2. 勾选要执行的策略
+3. 返回调度器页面重新执行`;
+                    } else {
+                        let html = `✅ <strong>找到 ${strategies.length} 个可执行策略：</strong>\n\n`;
+                        
+                        strategies.forEach((s, i) => {
+                            html += `${i + 1}. ${s.display_name || s.name}\n`;
+                            html += `   平台: ${s.platform}\n`;
+                            html += `   关键词: ${(s.keywords || []).join(', ')}\n`;
+                            html += `   优先级: ${s.priority}\n`;
+                            html += `   enabled: ${s.enabled ? '✅ 已选中' : '❌ 未选中'}\n\n`;
+                        });
+                        
+                        debugInfo.innerHTML = html;
+                    }
+                    
+                    debugSection.style.display = 'block';
+                } else {
+                    alert('检查失败: ' + data.error);
+                }
+            } catch (error) {
+                alert('检查失败: ' + error.message);
+            }
+        }
+        
+        // 检查并执行
+        async function checkAndExecute() {
+            try {
+                // 先检查可执行策略
+                const response = await fetch('/api/strategies/executable/now');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const count = (data.strategies || []).length;
+                    
+                    if (count === 0) {
+                        alert('⚠️ 没有可执行的策略！\n\n请先到策略列表页面勾选要执行的策略。');
+                        window.location.href = '/strategies';
+                        return;
+                    }
+                    
+                    if (confirm(`确认执行 ${count} 个策略？`)) {
+                        await executeNow();
+                    }
+                } else {
+                    alert('检查失败: ' + data.error);
+                }
+            } catch (error) {
+                alert('检查失败: ' + error.message);
+            }
+        }
+        
+        window.onload = async function() {
+            await loadStatus();
+            // await loadLogs(); // 已移除日志功能
+            statusInterval = setInterval(loadStatus, 5000);
+        };
+    </script>
+</body>
+</html>

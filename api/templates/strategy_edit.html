@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑策略 - 社交媒体爬虫</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            font-size: 14px;
+        }
+        
+        .container { max-width: 900px; margin: 0 auto; }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 { font-size: 1.8em; color: #2c3e50; }
+        
+        .form-container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .form-section {
+            margin-bottom: 30px;
+            padding-bottom: 30px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        .form-section:last-child { border-bottom: none; }
+        
+        .section-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #ecf0f1;
+            border-radius: 6px;
+            font-size: 0.95em;
+            transition: border-color 0.2s;
+        }
+        
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-textarea { min-height: 80px; resize: vertical; }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .keywords-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .keyword-tag {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+        }
+        
+        .keyword-tag button {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1.2em;
+            line-height: 1;
+        }
+        
+        .add-keyword-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary { background: #27ae60; color: white; }
+        .btn-primary:hover { background: #229954; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-secondary:hover { background: #7f8c8d; }
+        .btn-small { padding: 6px 15px; font-size: 0.85em; }
+        
+        .form-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+        
+        .help-text {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        .message {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+        }
+        
+        .message.show { display: block; }
+        .message-success { background: #d4edda; color: #155724; }
+        .message-error { background: #f8d7da; color: #721c24; }
+        
+        .weekday-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .weekday-btn {
+            padding: 8px 16px;
+            border: 2px solid #ecf0f1;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .weekday-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .keyword-tag.must-have { background: #e74c3c; }
+        .keyword-tag.should-have { background: #f39c12; }
+        .keyword-tag.must-not { background: #95a5a6; text-decoration: line-through; }
+
+        .logic-mode-selector { display: flex; gap: 20px; padding: 12px; background: #f8f9fa; border-radius: 6px; }
+        .radio-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; }
+        .logic-preview { background: #f0f8ff; padding: 15px; border-radius: 6px; border-left: 4px solid #667eea; margin-top: 15px; }
+        .logic-preview-text { font-family: 'Courier New', monospace; font-size: 0.9em; color: #555; line-height: 1.6; }
+        
+        /* 测试结果样式 */
+        .test-result {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .test-result.show { display: block; }
+        .test-result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        .test-result-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        .test-result-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        .test-stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .test-stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .test-stat-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        .btn-test {
+            background: #3498db;
+            color: white;
+        }
+        .btn-test:hover {
+            background: #2980b9;
+        }
+        .btn-test:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 id="page-title">➕ 新建策略</h1>
+            <div class="header-actions">
+                <button id="testBtn" class="btn btn-test" onclick="testStrategy()" style="display: none;">
+                    🧪 测试运行
+                </button>
+                <a href="/strategies" class="btn btn-secondary">← 返回列表</a>
+            </div>
+        </div>
+        
+        <div id="message" class="message"></div>
+        
+        <!-- 测试结果 -->
+        <div id="testResult" class="test-result">
+            <div class="test-result-header">
+                <div class="test-result-title">📊 测试运行结果</div>
+                <button onclick="closeTestResult()" style="background: none; border: none; font-size: 24px; color: #95a5a6; cursor: pointer;">×</button>
+            </div>
+            <div class="test-result-stats">
+                <div class="test-stat-card">
+                    <div class="test-stat-value" id="testScraped">0</div>
+                    <div class="test-stat-label">爬取条目</div>
+                </div>
+                <div class="test-stat-card">
+                    <div class="test-stat-value" id="testNew">0</div>
+                    <div class="test-stat-label">新增条目</div>
+                </div>
+                <div class="test-stat-card">
+                    <div class="test-stat-value" id="testDuplicate">0</div>
+                    <div class="test-stat-label">重复条目</div>
+                </div>
+            </div>
+            <div style="margin-top: 15px; padding: 10px; background: #fff3cd; border-radius: 6px; color: #856404; font-size: 0.9em;">
+                💡 <strong>提示：</strong><span id="testNote"></span>
+            </div>
+        </div>
+        
+        <form id="strategyForm" class="form-container">
+            <!-- 基本信息 -->
+            <div class="form-section">
+                <div class="section-title">📋 基本信息</div>
+                
+                <div class="form-group">
+                    <label class="form-label">策略名称（英文标识）*</label>
+                    <input type="text" id="name" class="form-input" required 
+                           placeholder="例如: reddit_emergency_monitor">
+                    <div class="help-text">用于系统内部标识，只能包含字母、数字和下划线</div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">显示名称*</label>
+                    <input type="text" id="display_name" class="form-input" required 
+                           placeholder="例如: Reddit紧急事件监控">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">描述</label>
+                    <textarea id="description" class="form-textarea" 
+                              placeholder="简要描述这个策略的用途..."></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">平台*</label>
+                        <select id="platform" class="form-select" required>
+                            <option value="">请选择</option>
+                            <option value="reddit">Reddit</option>
+                            <option value="x">X (Twitter)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">优先级*</label>
+                        <select id="priority" class="form-select" required>
+                            <option value="1">1 - 紧急（最高）</option>
+                            <option value="2">2 - 很高</option>
+                            <option value="3">3 - 高</option>
+                            <option value="4">4 - 较高</option>
+                            <option value="5" selected>5 - 普通</option>
+                            <option value="6">6 - 较低</option>
+                            <option value="7">7 - 低</option>
+                            <option value="8">8 - 很低</option>
+                            <option value="9">9 - 后台</option>
+                            <option value="10">10 - 最低</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 关键词配置 -->
+            <div class="form-section">
+                <div class="section-title">🔑 关键词配置</div>
+                
+                <!-- 模式选择 -->
+                <div class="form-group">
+                    <label class="form-label">匹配模式*</label>
+                    <div class="logic-mode-selector">
+                        <label class="radio-label">
+                            <input type="radio" name="logicMode" value="simple" checked onchange="toggleLogicMode()">
+                            简单模式（OR逻辑）
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="logicMode" value="advanced" onchange="toggleLogicMode()">
+                            高级模式（AND+OR+NOT）
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- 简单模式 -->
+                <div id="simple-mode">
+                    <div class="form-group">
+                        <label class="form-label">关键词列表*</label>
+                        <div id="keywords-display" class="keywords-input"></div>
+                        <div class="add-keyword-box">
+                            <input type="text" id="keyword-input" class="form-input" placeholder="输入关键词后按回车添加">
+                            <button type="button" class="btn btn-small btn-primary" onclick="addKeyword()">添加</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 高级模式 -->
+                <div id="advanced-mode" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">📌 必须包含 (AND)</label>
+                        <div id="must-have-display" class="keywords-input"></div>
+                        <div class="add-keyword-box">
+                            <input type="text" id="must-have-input" class="form-input" placeholder="回车添加">
+                            <button type="button" class="btn btn-small btn-primary" onclick="addMustHave()">添加</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">🔍 包含任一 (OR)</label>
+                        <div id="should-have-display" class="keywords-input"></div>
+                        <div class="add-keyword-box">
+                            <input type="text" id="should-have-input" class="form-input" placeholder="回车添加">
+                            <button type="button" class="btn btn-small btn-primary" onclick="addShouldHave()">添加</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">🚫 排除 (NOT)</label>
+                        <div id="must-not-display" class="keywords-input"></div>
+                        <div class="add-keyword-box">
+                            <input type="text" id="must-not-input" class="form-input" placeholder="回车添加">
+                            <button type="button" class="btn btn-small btn-primary" onclick="addMustNot()">添加</button>
+                        </div>
+                    </div>
+                    
+                    <div class="logic-preview">
+                        <strong>💡 匹配逻辑：</strong>
+                        <div id="logic-preview-text" class="logic-preview-text">请添加关键词</div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">每次爬取数量*</label>
+                    <input type="number" id="limit_per_run" class="form-input" value="20" min="1" max="200" required>
+                </div>
+            </div>
+            
+            <!-- 时间过滤 -->
+            <div class="form-section">
+                <div class="section-title">⏱️ 内容时间过滤</div>
+                
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="time_filter_enabled">
+                        <label>启用时间过滤（只爬取指定时间范围内的内容）</label>
+                    </div>
+                </div>
+                
+                <div id="time-filter-config" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">时间范围</label>
+                        <select id="time_filter_max_age" class="form-select">
+                            <option value="30m">最近30分钟</option>
+                            <option value="1h">最近1小时</option>
+                            <option value="2h">最近2小时</option>
+                            <option value="6h">最近6小时</option>
+                            <option value="12h">最近12小时</option>
+                            <option value="24h" selected>最近24小时</option>
+                            <option value="3d">最近3天</option>
+                            <option value="7d">最近7天</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 执行调度 -->
+            <div class="form-section">
+                <div class="section-title">⏰ 执行调度</div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">执行方式*</label>
+                        <select id="schedule_type" class="form-select" required onchange="toggleScheduleConfig()">
+                            <option value="interval">定时间隔</option>
+                            <option value="manual">手动执行</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="interval-config">
+                        <label class="form-label">执行间隔*</label>
+                        <select id="schedule_interval" class="form-select">
+                            <option value="5m">每5分钟</option>
+                            <option value="10m">每10分钟</option>
+                            <option value="15m">每15分钟</option>
+                            <option value="30m">每30分钟</option>
+                            <option value="1h">每1小时</option>
+                            <option value="2h" selected>每2小时</option>
+                            <option value="4h">每4小时</option>
+                            <option value="6h">每6小时</option>
+                            <option value="12h">每12小时</option>
+                            <option value="24h">每24小时</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 时间窗口 -->
+            <div class="form-section">
+                <div class="section-title">🕐 执行时间窗口</div>
+                
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="time_window_enabled" onchange="toggleTimeWindow()">
+                        <label>启用时间窗口（限制策略的执行时间）</label>
+                    </div>
+                </div>
+                
+                <div id="time-window-config" style="display: none;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">开始时间</label>
+                            <input type="time" id="time_window_start" class="form-input" value="09:00">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">结束时间</label>
+                            <input type="time" id="time_window_end" class="form-input" value="18:00">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">执行日期</label>
+                        <div class="weekday-selector">
+                            <button type="button" class="weekday-btn active" data-day="1">周一</button>
+                            <button type="button" class="weekday-btn active" data-day="2">周二</button>
+                            <button type="button" class="weekday-btn active" data-day="3">周三</button>
+                            <button type="button" class="weekday-btn active" data-day="4">周四</button>
+                            <button type="button" class="weekday-btn active" data-day="5">周五</button>
+                            <button type="button" class="weekday-btn active" data-day="6">周六</button>
+                            <button type="button" class="weekday-btn active" data-day="7">周日</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 表单操作 -->
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="window.location.href='/strategies'">取消</button>
+                <button type="submit" class="btn btn-primary">💾 保存策略</button>
+            </div>
+        </form>
+    </div>
+    
+    <script>
+        let keywords = [];
+        let mustHaveKeywords = [];
+        let shouldHaveKeywords = [];
+        let mustNotKeywords = [];
+        let selectedWeekdays = [1, 2, 3, 4, 5, 6, 7];
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', async function() {
+            // 从URL获取strategy_id
+            const pathParts = window.location.pathname.split('/');
+            const strategyId = pathParts[pathParts.length - 1];
+            
+            // 如果是编辑模式，加载策略数据
+            if (strategyId && strategyId !== 'new' && !isNaN(strategyId)) {
+                document.getElementById('page-title').textContent = '✏️ 编辑策略';
+                await loadStrategyData(strategyId);
+            } else {
+                document.getElementById('page-title').textContent = '➕ 新建策略';
+            }
+        });
+        
+        // 加载策略数据
+        async function loadStrategyData(strategyId) {
+            try {
+                const response = await fetch(`/api/strategies/${strategyId}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const strategy = result.strategy;
+                    
+                    // 填充基本信息
+                    document.getElementById('name').value = strategy.name || '';
+                    document.getElementById('display_name').value = strategy.display_name || '';
+                    document.getElementById('description').value = strategy.description || '';
+                    document.getElementById('platform').value = strategy.platform || 'reddit';
+                    document.getElementById('priority').value = strategy.priority || 5;
+                    document.getElementById('limit_per_run').value = strategy.limit_per_run || 20;
+                    
+                    // 填充关键词（根据模式）
+                    if (strategy.keyword_logic_type === 'advanced') {
+                        // 切换到高级模式
+                        document.querySelector('input[name="logicMode"][value="advanced"]').checked = true;
+                        toggleLogicMode();
+                        
+                        // 加载高级模式关键词
+                        mustHaveKeywords = strategy.keyword_must_have || [];
+                        shouldHaveKeywords = strategy.keyword_should_have || [];
+                        mustNotKeywords = strategy.keyword_must_not_have || [];
+                        renderAdvanced();
+                    } else {
+                        // 简单模式
+                        keywords = strategy.keywords || [];
+                        renderKeywords();
+                    }
+                    
+                    // 填充时间过滤
+                    if (strategy.time_filter_enabled) {
+                        document.getElementById('time_filter_enabled').checked = true;
+                        document.getElementById('time-filter-config').style.display = 'block';
+                        document.getElementById('time_filter_max_age').value = strategy.time_filter_max_age || '24h';
+                    }
+                    
+                    // 填充调度配置
+                    document.getElementById('schedule_type').value = strategy.schedule_type || 'interval';
+                    document.getElementById('schedule_interval').value = strategy.schedule_interval || '2h';
+                    toggleScheduleConfig();
+                    
+                    // 填充时间窗口
+                    if (strategy.time_window_enabled) {
+                        document.getElementById('time_window_enabled').checked = true;
+                        document.getElementById('time-window-config').style.display = 'block';
+                        
+                        if (strategy.time_window_start_time) {
+                            document.getElementById('time_window_start').value = strategy.time_window_start_time;
+                        }
+                        if (strategy.time_window_end_time) {
+                            document.getElementById('time_window_end').value = strategy.time_window_end_time;
+                        }
+                        
+                        // 设置星期选择
+                        if (strategy.time_window_weekdays && strategy.time_window_weekdays.length > 0) {
+                            selectedWeekdays = strategy.time_window_weekdays;
+                            document.querySelectorAll('.weekday-btn').forEach(btn => {
+                                const day = parseInt(btn.dataset.day);
+                                if (selectedWeekdays.includes(day)) {
+                                    btn.classList.add('active');
+                                } else {
+                                    btn.classList.remove('active');
+                                }
+                            });
+                        }
+                    }
+                    
+                    showMessage('策略数据已加载', 'success');
+                    
+                    // 编辑模式下显示测试按钮
+                    document.getElementById('testBtn').style.display = 'block';
+                } else {
+                    showMessage('加载失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('加载策略失败:', error);
+                showMessage('加载策略失败，请重试', 'error');
+            }
+        }
+        
+        // 添加关键词
+        function addKeyword() {
+            const input = document.getElementById('keyword-input');
+            const keyword = input.value.trim();
+            
+            if (keyword && !keywords.includes(keyword)) {
+                keywords.push(keyword);
+                renderKeywords();
+                input.value = '';
+            }
+        }
+        
+        // 渲染关键词
+        function renderKeywords() {
+            const container = document.getElementById('keywords-display');
+            container.innerHTML = keywords.map(k => `
+                <div class="keyword-tag">
+                    ${k}
+                    <button type="button" onclick="removeKeyword('${k}')">×</button>
+                </div>
+            `).join('');
+        }
+        
+        // 删除关键词
+        function removeKeyword(keyword) {
+            keywords = keywords.filter(k => k !== keyword);
+            renderKeywords();
+        }
+        
+        function toggleLogicMode() {
+            const mode = document.querySelector('input[name="logicMode"]:checked').value;
+            document.getElementById('simple-mode').style.display = mode === 'simple' ? 'block' : 'none';
+            document.getElementById('advanced-mode').style.display = mode === 'advanced' ? 'block' : 'none';
+            if (mode === 'advanced') updateLogicPreview();
+        }
+
+        function addMustHave() {
+            const input = document.getElementById('must-have-input');
+            const kw = input.value.trim();
+            if (kw && !mustHaveKeywords.includes(kw)) {
+                mustHaveKeywords.push(kw);
+                renderAdvanced();
+                input.value = '';
+            }
+        }
+
+        function addShouldHave() {
+            const input = document.getElementById('should-have-input');
+            const kw = input.value.trim();
+            if (kw && !shouldHaveKeywords.includes(kw)) {
+                shouldHaveKeywords.push(kw);
+                renderAdvanced();
+                input.value = '';
+            }
+        }
+
+        function addMustNot() {
+            const input = document.getElementById('must-not-input');
+            const kw = input.value.trim();
+            if (kw && !mustNotKeywords.includes(kw)) {
+                mustNotKeywords.push(kw);
+                renderAdvanced();
+                input.value = '';
+            }
+        }
+
+        function renderAdvanced() {
+            document.getElementById('must-have-display').innerHTML = mustHaveKeywords.map(k => 
+                `<div class="keyword-tag must-have">${k}<button onclick="mustHaveKeywords=mustHaveKeywords.filter(x=>x!=='${k}');renderAdvanced()">×</button></div>`
+            ).join('');
+            document.getElementById('should-have-display').innerHTML = shouldHaveKeywords.map(k => 
+                `<div class="keyword-tag should-have">${k}<button onclick="shouldHaveKeywords=shouldHaveKeywords.filter(x=>x!=='${k}');renderAdvanced()">×</button></div>`
+            ).join('');
+            document.getElementById('must-not-display').innerHTML = mustNotKeywords.map(k => 
+                `<div class="keyword-tag must-not">${k}<button onclick="mustNotKeywords=mustNotKeywords.filter(x=>x!=='${k}');renderAdvanced()">×</button></div>`
+            ).join('');
+            updateLogicPreview();
+        }
+
+        function updateLogicPreview() {
+            const parts = [];
+            if (mustHaveKeywords.length) parts.push('(' + mustHaveKeywords.join(' AND ') + ')');
+            if (shouldHaveKeywords.length) parts.push('(' + shouldHaveKeywords.join(' OR ') + ')');
+            if (mustNotKeywords.length) parts.push('NOT (' + mustNotKeywords.join(' OR ') + ')');
+            document.getElementById('logic-preview-text').textContent = parts.join(' AND\n') || '请添加关键词';
+        }
+        
+        // 回车添加关键词
+        document.getElementById('keyword-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addKeyword();
+            }
+        });
+        
+        // 高级模式输入框回车支持
+        document.getElementById('must-have-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addMustHave();
+            }
+        });
+        
+        document.getElementById('should-have-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addShouldHave();
+            }
+        });
+        
+        document.getElementById('must-not-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addMustNot();
+            }
+        });
+        
+        // 切换时间过滤配置
+        document.getElementById('time_filter_enabled').addEventListener('change', (e) => {
+            document.getElementById('time-filter-config').style.display = e.target.checked ? 'block' : 'none';
+        });
+        
+        // 切换调度配置
+        function toggleScheduleConfig() {
+            const type = document.getElementById('schedule_type').value;
+            document.getElementById('interval-config').style.display = type === 'interval' ? 'block' : 'none';
+        }
+        
+        // 切换时间窗口
+        function toggleTimeWindow() {
+            const enabled = document.getElementById('time_window_enabled').checked;
+            document.getElementById('time-window-config').style.display = enabled ? 'block' : 'none';
+        }
+        
+        // 星期选择
+        document.querySelectorAll('.weekday-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.classList.toggle('active');
+                const day = parseInt(btn.dataset.day);
+                if (btn.classList.contains('active')) {
+                    if (!selectedWeekdays.includes(day)) {
+                        selectedWeekdays.push(day);
+                    }
+                } else {
+                    selectedWeekdays = selectedWeekdays.filter(d => d !== day);
+                }
+            });
+        });
+        
+        // 提交表单
+        document.getElementById('strategyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // 检查当前模式
+            const mode = document.querySelector('input[name="logicMode"]:checked').value;
+            
+            // 计算所有关键词的总数
+            const totalKeywords = mode === 'simple' 
+                ? keywords.length 
+                : (mustHaveKeywords.length + shouldHaveKeywords.length + mustNotKeywords.length);
+            
+            if (totalKeywords === 0) {
+                showMessage('请至少添加一个关键词', 'error');
+                return;
+            }
+            
+            // 根据模式组织数据
+            const data = {
+                name: document.getElementById('name').value,
+                display_name: document.getElementById('display_name').value,
+                description: document.getElementById('description').value,
+                platform: document.getElementById('platform').value,
+                priority: parseInt(document.getElementById('priority').value),
+                limit_per_run: parseInt(document.getElementById('limit_per_run').value),
+                time_filter: {
+                    enabled: document.getElementById('time_filter_enabled').checked,
+                    max_age: document.getElementById('time_filter_max_age').value
+                },
+                schedule: {
+                    type: document.getElementById('schedule_type').value,
+                    interval: document.getElementById('schedule_interval').value
+                },
+                time_window: {
+                    enabled: document.getElementById('time_window_enabled').checked,
+                    start_time: document.getElementById('time_window_start').value,
+                    end_time: document.getElementById('time_window_end').value,
+                    weekdays: selectedWeekdays
+                }
+            };
+            
+            // 根据模式添加关键词数据
+            if (mode === 'simple') {
+                data.keywords = keywords;
+            } else {
+                // 高级模式
+                data.keyword_logic = {
+                    type: 'advanced',
+                    must_have: mustHaveKeywords,
+                    should_have: shouldHaveKeywords,
+                    must_not_have: mustNotKeywords
+                };
+            }
+            
+            // 判断是创建还是更新
+            const pathParts = window.location.pathname.split('/');
+            const strategyId = pathParts[pathParts.length - 1];
+            const isEditing = strategyId && strategyId !== 'new' && !isNaN(strategyId);
+            
+            try {
+                const url = isEditing ? `/api/strategies/${strategyId}` : '/api/strategies/';
+                const method = isEditing ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showMessage(isEditing ? '策略更新成功！正在跳转...' : '策略创建成功！正在跳转...', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/strategies';
+                    }, 1500);
+                } else {
+                    showMessage((isEditing ? '更新失败: ' : '创建失败: ') + result.error, 'error');
+                }
+            } catch (error) {
+                showMessage((isEditing ? '更新失败: ' : '创建失败: ') + error.message, 'error');
+            }
+        });
+        
+        // 显示消息
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message message-${type} show`;
+            messageDiv.textContent = text;
+            
+            setTimeout(() => {
+                messageDiv.classList.remove('show');
+            }, 5000);
+        }
+        
+        // 测试运行策略
+        async function testStrategy() {
+            const pathParts = window.location.pathname.split('/');
+            const strategyId = pathParts[pathParts.length - 1];
+            
+            if (!strategyId || strategyId === 'new' || isNaN(strategyId)) {
+                showMessage('请先保存策略后再进行测试', 'error');
+                return;
+            }
+            
+            const testBtn = document.getElementById('testBtn');
+            testBtn.disabled = true;
+            testBtn.textContent = '🔄 测试中...';
+            
+            try {
+                showMessage('正在测试运行策略，请稍候...', 'success');
+                
+                const response = await fetch(`/api/strategies/${strategyId}/test-run`, {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 显示测试结果
+                    document.getElementById('testScraped').textContent = result.result.items_scraped || 0;
+                    document.getElementById('testNew').textContent = result.result.new_items || 0;
+                    document.getElementById('testDuplicate').textContent = 
+                        (result.result.items_scraped - result.result.new_items) || 0;
+                    document.getElementById('testNote').textContent = result.result.note || '测试完成';
+                    
+                    document.getElementById('testResult').classList.add('show');
+                    
+                    showMessage('测试运行完成！', 'success');
+                } else {
+                    showMessage('测试失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('测试运行失败:', error);
+                showMessage('测试运行失败: ' + error.message, 'error');
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = '🧪 测试运行';
+            }
+        }
+        
+        // 关闭测试结果
+        function closeTestResult() {
+            document.getElementById('testResult').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
